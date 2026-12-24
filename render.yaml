@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: felial-chat-server
+    runtime: python
+    rootDir: server
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app
+    plan: free
+    envVars:
+      - key: FELIAL_ROOM_KEY
+        generateValue: true
+      - key: DATABASE_PATH
+        value: /tmp/felial.db
