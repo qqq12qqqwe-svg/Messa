@@ -1,5 +1,4 @@
-
-name: Build Messa APK
+name: Build Android APK
 
 on:
   workflow_dispatch:
@@ -9,23 +8,52 @@ on:
 
 jobs:
   build:
-    name: Build Android APK
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
 
     steps:
-      - name: Get source code
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Build Messa
-        id: buildozer
-        uses: ArtemSBulgakov/buildozer-action@v1.2.0
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
-          workdir: .
-          buildozer_version: stable
+          python-version: '3.11'
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            git zip unzip \
+            openjdk-17-jdk \
+            autoconf \
+            libtool \
+            pkg-config \
+            zlib1g-dev \
+            libncurses5-dev \
+            libncursesw5-dev \
+            libtinfo5 \
+            cmake \
+            libffi-dev \
+            libssl-dev
+
+      - name: Set up Buildozer
+        run: |
+          python -m venv .venv
+          source .venv/bin/activate
+          pip install --upgrade pip setuptools wheel
+          pip install buildozer
+          pip install "cython==0.29.33"
+
+      - name: Build APK
+        run: |
+          source .venv/bin/activate
+          buildozer android debug
+        env:
+          JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Messa-APK
-          path: ${{ steps.buildozer.outputs.filename }}
+          name: android-apk
+          path: bin/*.apk
           if-no-files-found: error
